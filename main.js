@@ -97,6 +97,7 @@
   }
 
   /* ---------- footer ---------- */
+  function buildFooter() {
   var footer = document.getElementById("site-footer");
   if (footer) {
     footer.className = "site-footer";
@@ -115,15 +116,18 @@
       '<p class="copyright">© ' + new Date().getFullYear() + " " + L(C.name) + "</p></div>";
     setLang(lang);
   }
+  }
 
   /* ---------- hero background photo (optional) ---------- */
   var hero = $(".hero");
   if (hero && C.heroImage) { hero.style.setProperty("--hero-img", 'url("' + C.heroImage + '")'); }
 
   /* ---------- Watch Live links anywhere on the page ---------- */
-  Array.prototype.forEach.call(document.querySelectorAll("[data-live]"), function (a) {
-    a.href = C.liveUrl; a.target = "_blank"; a.rel = "noopener";
-  });
+  function setLive() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-live],.header-live"), function (a) {
+      a.href = C.liveUrl; a.target = "_blank"; a.rel = "noopener";
+    });
+  }
 
   /* ---------- renderers ---------- */
   function mount(id, html) { var el = document.getElementById(id); if (el) { el.innerHTML = html; } return el; }
@@ -300,7 +304,51 @@
     }).join(""));
   }
 
-  renderServices(); renderMinistries(); renderVerse(); renderEvents();
-  renderSermons(); renderYearPlan(); renderContact(); renderGallery(); renderAlbums();
-  setLang(lang);
+  /* ---------- content saved from the Admin page (optional) ----------
+     If firebase-config.js is filled in, the latest events, sermons, albums,
+     service times and contact details are read from Firebase (free).
+     If anything fails, the website simply uses data/content.js. */
+  function loadScript(src) {
+    return new Promise(function (resolve) {
+      var s = document.createElement("script");
+      s.src = src; s.onload = function () { resolve(true); }; s.onerror = function () { resolve(false); };
+      document.head.appendChild(s);
+    });
+  }
+  function safeUrl(u) { return /^https?:\/\//i.test(u || "") ? u : ""; }
+  function loadRemote() {
+    return loadScript("firebase-config.js").then(function () {
+      var cfg = window.FIREBASE_CONFIG;
+      if (!cfg || !cfg.projectId || !cfg.apiKey || /YOUR_/.test(cfg.apiKey + cfg.projectId)) { return null; }
+      var url = "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(cfg.projectId) +
+        "/databases/(default)/documents/site/content?key=" + encodeURIComponent(cfg.apiKey);
+      var ctl = ("AbortController" in window) ? new AbortController() : null;
+      var timer = setTimeout(function () { if (ctl) { ctl.abort(); } }, 4000);
+      return fetch(url, ctl ? { signal: ctl.signal } : undefined)
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          clearTimeout(timer);
+          try { return d && d.fields && d.fields.json ? JSON.parse(d.fields.json.stringValue) : null; } catch (e) { return null; }
+        })
+        .catch(function () { return null; });
+    });
+  }
+  function mergeRemote(r) {
+    ["events", "sermons", "services"].forEach(function (k) { if (Array.isArray(r[k])) { C[k] = r[k]; } });
+    if (Array.isArray(r.albums)) { C.albums = r.albums.filter(function (a) { return a && safeUrl(a.url); }); }
+    if (r.contact && typeof r.contact === "object") { C.contact = Object.assign({}, C.contact, r.contact); }
+    if (safeUrl(r.liveUrl)) { C.liveUrl = r.liveUrl; }
+    if (safeUrl(r.channelUrl)) { C.channelUrl = r.channelUrl; }
+  }
+
+  function renderAll() {
+    buildFooter(); setLive();
+    renderServices(); renderMinistries(); renderVerse(); renderEvents();
+    renderSermons(); renderYearPlan(); renderContact(); renderGallery(); renderAlbums();
+    setLang(lang);
+  }
+  loadRemote().then(function (r) {
+    if (r) { try { mergeRemote(r); } catch (e) {} }
+    try { renderAll(); } catch (e) { if (window.console) { console.error(e); } }
+  });
 })();
