@@ -1,14 +1,12 @@
 /* ============================================================
-   FIREBASE SETTINGS (free) - needed only for the Admin page.
-   Follow README-ADMIN-SETUP.md. Copy the 6 values from the
-   Firebase console and paste them between the quotes below.
-   Until you do this, the website works normally using content.js.
+   FIREBASE SETTINGS (free) - used by the Admin page.
+   Filled in for the project: macedonia-church
    ============================================================ */
 window.FIREBASE_CONFIG = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT_ID.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyAvNmPzxFVtZroHi963IG25SPd3ZfnBoss",
+  authDomain: "macedonia-church-2b6f2.firebaseapp.com",
+  projectId: "macedonia-church-2b6f2",
+  storageBucket: "macedonia-church-2b6f2.firebasestorage.app",
+  messagingSenderId: "1019799975210",
+  appId: "1:1019799975210:web:53c3f617e34717636cda53"
 };
