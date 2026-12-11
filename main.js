@@ -222,19 +222,34 @@
     if (more && C.channelUrl) { more.href = C.channelUrl; }
   }
 
+  /* The Year Plan shows the current year. If no event exists in the current year,
+     it shows the next year that has events (or the latest year that has events). */
+  function pickPlanYear() {
+    var cur = new Date().getFullYear(), years = {};
+    C.events.forEach(function (e) { var y = parseInt(String(e.date).slice(0, 4), 10); if (y) { years[y] = true; } });
+    var list = Object.keys(years).map(Number).sort();
+    if (years[cur]) { return cur; }
+    var later = list.filter(function (y) { return y > cur; });
+    if (later.length) { return later[0]; }
+    return list.length ? list[list.length - 1] : (C.yearPlan.year || cur);
+  }
+
   function renderYearPlan() {
     var host = document.getElementById("year-plan");
     if (!host) { return; }
+    var planYear = pickPlanYear();
+    var yEl = document.getElementById("plan-year");
+    if (yEl) { yEl.textContent = planYear; }
     var html = "";
     var imgs = (C.yearPlan.images || []).map(function (src) {
-      return '<a href="' + esc(src) + '" target="_blank" rel="noopener"><img src="' + esc(src) + '" alt="Church Year Plan ' + C.yearPlan.year + '" loading="lazy" onerror="this.parentNode.remove()"></a>';
+      return '<a href="' + esc(src) + '" target="_blank" rel="noopener"><img src="' + esc(src) + '" alt="Church Year Plan ' + planYear + '" loading="lazy" onerror="this.parentNode.remove()"></a>';
     }).join("");
     if (imgs) { html += '<div class="plan-images">' + imgs + "</div>"; }
     var byMonth = {};
     function addItem(m, item) { (byMonth[m] = byMonth[m] || []).push(item); }
     C.events.forEach(function (e) {
       var d = parseDate(e.date);
-      if (d.getFullYear() !== C.yearPlan.year) { return; }
+      if (d.getFullYear() !== planYear) { return; }
       var day = e.endDate ? d.getDate() + "–" + parseDate(e.endDate).getDate() : d.getDate();
       var t = e.title;
       if (has(e.description)) {
@@ -250,7 +265,7 @@
     }).sort(function (a, b) { return a.month - b.month; });
     if (months.length) {
       html += '<div class="grid">' + months.map(function (m) {
-        var d = new Date(C.yearPlan.year, m.month - 1, 1);
+        var d = new Date(planYear, m.month - 1, 1);
         return '<article class="card month-card"><h3>' + fmt(d, { month: "long" }) + "</h3><ul>" +
           m.items.map(function (it) {
             return "<li>" + (it.day ? '<span class="day">' + it.day + "</span>" : "") + "<span>" + L(it.text) + "</span></li>";
@@ -335,14 +350,32 @@
   }
   function mergeRemote(r) {
     ["events", "sermons", "services"].forEach(function (k) { if (Array.isArray(r[k])) { C[k] = r[k]; } });
+    if (Array.isArray(r.announcements)) { C.announcements = r.announcements; }
     if (Array.isArray(r.albums)) { C.albums = r.albums.filter(function (a) { return a && safeUrl(a.url); }); }
     if (r.contact && typeof r.contact === "object") { C.contact = Object.assign({}, C.contact, r.contact); }
     if (safeUrl(r.liveUrl)) { C.liveUrl = r.liveUrl; }
     if (safeUrl(r.channelUrl)) { C.channelUrl = r.channelUrl; }
   }
 
+  function renderAnnouncements() {
+    var el = document.getElementById("announcements");
+    if (!el) { return; }
+    var t = new Date(); t.setHours(0, 0, 0, 0);
+    var list = (C.announcements || []).filter(function (a) {
+      if (!a || !has(a.text)) { return false; }
+      return !a.until || parseDate(a.until) >= t;
+    }).slice(0, 3);
+    el.innerHTML = list.map(function (a) {
+      return '<div class="announce"><div class="container announce-in">' +
+        '<span class="announce-tag"><span data-l="en">Announcement</span><span data-l="te">ప్రకటన</span></span>' +
+        "<p>" + L(a.text) + "</p>" +
+        (safeUrl(a.link) ? '<a href="' + esc(a.link) + '" target="_blank" rel="noopener"><span data-l="en">More</span><span data-l="te">మరిన్ని వివరాలు</span></a>' : "") +
+        "</div></div>";
+    }).join("");
+  }
+
   function renderAll() {
-    buildFooter(); setLive();
+    buildFooter(); setLive(); renderAnnouncements();
     renderServices(); renderMinistries(); renderVerse(); renderEvents();
     renderSermons(); renderYearPlan(); renderContact(); renderGallery(); renderAlbums();
     setLang(lang);

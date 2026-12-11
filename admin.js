@@ -30,6 +30,16 @@
   /* ---------- what each tab edits ---------- */
   var T_EN = "(English)", T_TE = "(తెలుగు)";
   var TABS = {
+    announcements: {
+      label: "Announcements", add: "+ Add announcement",
+      blank: function () { return { text: { en: "", te: "" }, until: "", link: "" }; },
+      name: function (i) { var t = (i.text && (i.text.en || i.text.te)) || "New announcement"; return t.length > 60 ? t.slice(0, 60) + "…" : t; },
+      hint: "Short notices shown at the top of the Home page (maximum 3 are shown). Set “Show until” so it disappears by itself. Do not write personal or private details; the website is public.",
+      fields: [
+        ["text.en", "Message " + T_EN, "area"], ["text.te", "Message " + T_TE, "area"],
+        ["until", "Show until (last day, optional)", "date"], ["link", "Link (optional, https://...)", "url"]
+      ]
+    },
     events: {
       label: "Events", add: "+ Add event", blank: function () { return { title: { en: "", te: "" }, date: "", endDate: "", time: { en: "", te: "" }, venue: { en: "", te: "" }, description: { en: "", te: "" }, image: "" }; },
       name: function (i) { return (i.title && i.title.en) || "New event"; },
@@ -85,12 +95,12 @@
     }
   };
 
-  var data = null, current = "events", dirty = false;
+  var data = null, current = "announcements", dirty = false;
   var db = null, auth = null;
 
   function defaults() {
     return {
-      events: clone(C.events || []), sermons: clone(C.sermons || []), albums: clone(C.albums || []),
+      announcements: clone(C.announcements || []), events: clone(C.events || []), sermons: clone(C.sermons || []), albums: clone(C.albums || []),
       services: clone(C.services || []), contact: clone(C.contact || {}),
       liveUrl: C.liveUrl || "", channelUrl: C.channelUrl || ""
     };
@@ -186,6 +196,11 @@
   /* ---------- check and save ---------- */
   function validate() {
     var i, x;
+    for (i = 0; i < data.announcements.length; i++) {
+      x = data.announcements[i];
+      if (!x.text.en && !x.text.te) { return "Announcements: an announcement has no message."; }
+      if (x.link && !isUrl(x.link)) { return "Announcements: the link must start with https://"; }
+    }
     for (i = 0; i < data.events.length; i++) {
       x = data.events[i];
       if (!x.title.en && !x.title.te) { return "Events: an event has no name."; }
@@ -210,6 +225,7 @@
     out.events.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
     out.events.forEach(function (e) { if (!e.endDate) { delete e.endDate; } });
     out.albums.forEach(function (a) { if (!a.cover) { delete a.cover; } });
+    out.announcements.forEach(function (a) { if (!a.until) { delete a.until; } if (!a.link) { delete a.link; } });
     var btn = $("#save"); btn.disabled = true; status("Saving…", "");
     db.collection("site").doc("content").set({ json: JSON.stringify(out), updatedAt: firebase.firestore.FieldValue.serverTimestamp() })
       .then(function () { dirty = false; data = out; status("Saved ✔ The website is updated.", "ok"); renderPanel(); })
@@ -246,6 +262,7 @@
         var d = defaults();
         if (snap.exists && snap.data().json) { try { Object.assign(d, JSON.parse(snap.data().json)); } catch (e) {} }
         d.contact = d.contact || {};
+        d.announcements = d.announcements || [];
         data = d; dirty = false; status("", ""); renderAll();
       }).catch(function () { data = defaults(); status("Could not load saved data; showing the original content.", "err"); renderAll(); });
     });

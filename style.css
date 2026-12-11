@@ -210,3 +210,11 @@ noscript .container{padding:1rem;background:#fff3cd;margin-top:1rem;border-radiu
 
 /* Telugu has no capital letters or letter-spacing */
 html[data-lang="te"] .eyebrow,html[data-lang="te"] .date-badge .m,html[data-lang="te"] .contact-list .lab{letter-spacing:0;text-transform:none}
+
+/* ----- announcements banner ----- */
+.announce{background:var(--gold-light);color:var(--navy-deep);border-bottom:2px solid var(--gold)}
+.announce-in{display:flex;flex-wrap:wrap;gap:.4rem .9rem;align-items:baseline;padding:.8rem 0}
+.announce-tag{flex:none;font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:var(--navy);color:var(--gold-light);padding:.15rem .6rem;border-radius:999px}
+html[data-lang="te"] .announce-tag{letter-spacing:0;text-transform:none}
+.announce p{margin:0;flex:1 1 16rem;min-width:0;font-weight:600}
+.announce a{color:var(--navy);font-weight:700}
