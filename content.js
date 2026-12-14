@@ -265,6 +265,19 @@ window.CHURCH = {
       cover: "" },
   ],
 
+  /* ---------- ANNOUNCEMENTS (short notices shown at the top of the Home page) ----------
+     Easiest to manage from the Admin page. Example:
+       { text: { en: "No prayer meeting this Friday.", te: "ఈ శుక్రవారం ప్రార్థన కూడిక లేదు." },
+         until: "2026-12-20",   (last day to show it, optional)
+         link: "" },            (optional https:// link)                                     */
+  announcements: [
+  ],
+
+  /* Extra sections on the Home page (Vision, Mission, ...). Edited from the Admin page.
+     { title: { en: "", te: "" }, text: { en: "", te: "" } }                              */
+  homeSections: [
+  ],
+
   /* ---------- MENU ---------- */
   nav: [
     { id: "home",     href: "index.html",     label: { en: "Home",             te: "హోమ్" } },
